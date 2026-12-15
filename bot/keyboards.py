@@ -12,16 +12,11 @@ def short_label(text, max_len=36):
     return clean[: max_len - 1].rstrip() + "…"
 
 
-def build_main_menu(is_admin=False, urgent_count=0):
+def build_main_menu(is_admin=False):
     kb = VkKeyboard(one_time=False)
-    deadline_label = f"🔥 Дедлайны ({urgent_count})" if urgent_count > 0 else "🔥 Дедлайны"
 
     kb.add_button("📚 Мои ДЗ", color=VkKeyboardColor.PRIMARY, payload={"action": "my_hw"})
-    kb.add_button(
-        deadline_label,
-        color=VkKeyboardColor.NEGATIVE if urgent_count > 0 else VkKeyboardColor.PRIMARY,
-        payload={"action": "deadlines"},
-    )
+    kb.add_button("🔥 Дедлайны", color=VkKeyboardColor.PRIMARY, payload={"action": "deadlines"})
     kb.add_line()
     kb.add_button("✅ Отметить сдачу", color=VkKeyboardColor.POSITIVE, payload={"action": "mark_menu"})
     kb.add_button("📎 Материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "materials_menu"})

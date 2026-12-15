@@ -44,8 +44,7 @@ class BotRouter:
             return {}
 
     def _main_kb(self, user):
-        urgent = self.repo.get_urgent_assignments_for_user(user)
-        return build_main_menu(is_admin=user.is_admin(), urgent_count=len(urgent))
+        return build_main_menu(is_admin=user.is_admin())
 
     def handle_message(self, vk_id, text, payload=None, full_name="Студент"):
         user = self.repo.get_or_create_user(vk_id=vk_id, full_name=full_name)
