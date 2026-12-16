@@ -15,10 +15,10 @@ def short_label(text, max_len=36):
 def build_main_menu(is_admin=False):
     kb = VkKeyboard(one_time=False)
 
-    kb.add_button("📚 Мои ДЗ", color=VkKeyboardColor.PRIMARY, payload={"action": "my_hw"})
-    kb.add_button("🔥 Дедлайны", color=VkKeyboardColor.PRIMARY, payload={"action": "deadlines"})
+    kb.add_button("📚 Мои ДЗ", color=VkKeyboardColor.POSITIVE, payload={"action": "my_hw"})
+    kb.add_button("🔥 Дедлайны", color=VkKeyboardColor.NEGATIVE, payload={"action": "deadlines"})
     kb.add_line()
-    kb.add_button("📎 Материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "materials_menu"})
+    kb.add_button("📎 Материалы", color=VkKeyboardColor.SECONDARY, payload={"action": "materials_menu"})
     kb.add_button("📊 Моя статистика", color=VkKeyboardColor.PRIMARY, payload={"action": "my_stats"})
     kb.add_line()
     kb.add_button("⚙️ Настройки", color=VkKeyboardColor.SECONDARY, payload={"action": "settings"})
