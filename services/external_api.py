@@ -1,29 +1,37 @@
+import json
+import random
+
 import requests
 from requests.exceptions import RequestException
 
-ISDAYOFF_URL = "https://isdayoff.ru/{date_str}"
-calendar_cache = {}
+QUOTE_API_URL = "http://api.forismatic.com/api/1.0/"
+
+FALLBACK_QUOTES = [
+    ("Дорогу осилит идущий.", "Латинская пословица"),
+    ("Маленькие шаги каждый день приводят к большим результатам.", ""),
+    ("Секрет успеха — начать делать.", "Марк Твен"),
+    ("Знание — это инвестиция, которая всегда окупается.", "Бенджамин Франклин"),
+    ("Сделанное сегодня лучше идеального завтра.", ""),
+]
 
 
-def get_day_status(target_date):
-    date_key = target_date.strftime("%Y%m%d")
-    if date_key in calendar_cache:
-        return calendar_cache[date_key]
-
-    url = ISDAYOFF_URL.format(date_str=date_key)
-    try:
-        response = requests.get(url, timeout=5)
-        response.raise_for_status()
-        code = response.text.strip()
-    except RequestException:
-        return None
-
-    status_map = {
-        "0": "рабочий день",
-        "1": "выходной / праздничный день",
-        "2": "сокращённый день",
+def get_motivational_quote():
+    params = {
+        "method": "getQuote",
+        "format": "json",
+        "lang": "ru",
     }
-    status = status_map.get(code)
-    if status is not None:
-        calendar_cache[date_key] = status
-    return status
+    try:
+        response = requests.get(QUOTE_API_URL, params=params, timeout=5)
+        response.raise_for_status()
+        clean_json = response.text.replace("\\'", "'")
+        data = json.loads(clean_json)
+        quote = data.get("quoteText", "").strip()
+        author = data.get("quoteAuthor", "").strip()
+        if quote:
+            return f"«{quote}» — {author}" if author else f"«{quote}»"
+    except (RequestException, ValueError):
+        pass
+
+    quote, author = random.choice(FALLBACK_QUOTES)
+    return f"«{quote}» — {author}" if author else f"«{quote}»"

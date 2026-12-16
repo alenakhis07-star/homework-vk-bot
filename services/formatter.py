@@ -141,7 +141,7 @@ def format_time_left(deadline, now=None):
     return f"осталось {max(1, minutes)} мин"
 
 
-def format_assignment_line(hw, now=None, day_status=None):
+def format_assignment_line(hw, now=None):
     status_icon = "✅ Сдано" if hw["is_done"] else "⏳ В работе"
     lines = [
         f"#{hw['id']} | {hw['subject_name']} ({hw['subgroup_label']})",
@@ -153,10 +153,7 @@ def format_assignment_line(hw, now=None, day_status=None):
     if hw["deadline"] is not None:
         deadline_str = hw["deadline"].strftime("%d.%m.%Y %H:%M")
         time_left = format_time_left(hw["deadline"], now=now)
-        deadline_line = f"⏰ Дедлайн: {deadline_str} ({time_left})"
-        if day_status:
-            deadline_line += f" · {day_status}"
-        lines.append(deadline_line)
+        lines.append(f"⏰ Дедлайн: {deadline_str} ({time_left})")
     else:
         lines.append("⏰ Дедлайн: не указан")
 
@@ -164,9 +161,8 @@ def format_assignment_line(hw, now=None, day_status=None):
     return "\n".join(lines)
 
 
-def format_assignments_list(items, header, now=None, day_statuses=None, materials=None, group_by_category=False):
+def format_assignments_list(items, header, now=None, materials=None, group_by_category=False):
     blocks = [header]
-    statuses = day_statuses or {}
 
     if not items:
         blocks.append("Заданий пока нет 🎉")
@@ -176,14 +172,14 @@ def format_assignments_list(items, header, now=None, day_statuses=None, material
         if irnitu:
             blocks.append("🖨 ДЗ ИРНИТУ")
             for hw in irnitu:
-                blocks.append(format_assignment_line(hw, now=now, day_status=statuses.get(hw["id"])))
+                blocks.append(format_assignment_line(hw, now=now))
         if mipt:
             blocks.append("🌐 ДЗ МФТИ")
             for hw in mipt:
-                blocks.append(format_assignment_line(hw, now=now, day_status=statuses.get(hw["id"])))
+                blocks.append(format_assignment_line(hw, now=now))
     else:
         for hw in items:
-            blocks.append(format_assignment_line(hw, now=now, day_status=statuses.get(hw["id"])))
+            blocks.append(format_assignment_line(hw, now=now))
 
     if materials:
         blocks.append(f"📎 Материалы по предмету:\n{materials}")

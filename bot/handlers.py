@@ -16,7 +16,7 @@ from bot.keyboards import (
     build_subjects_keyboard,
     build_toggle_done_keyboard,
 )
-from services.external_api import get_day_status
+from services.external_api import get_motivational_quote
 from services.formatter import (
     format_all_materials,
     format_assignments_list,
@@ -146,7 +146,7 @@ class BotRouter:
         lines = [
             "ℹ️ Справка по командам бота:",
             "• 📚 Мои ДЗ — задания вашей подгруппы по блокам ИРНИТУ и МФТИ",
-            "• 🔥 Дедлайны — ближайшие невыполненные ДЗ и календарь РФ (isdayoff.ru)",
+            "• 🔥 Дедлайны — ближайшие невыполненные ДЗ и мотивирующая цитата",
             "• ✅ Отметить сдачу — отметить выполненную работу по предмету",
             "• 📎 Материалы — постоянные ссылки предмета (репозитории, записи, ведомости)",
             "• ⚙️ Настройки — смена подгруппы и включение/выключение уведомлений",
@@ -211,15 +211,9 @@ class BotRouter:
         else:
             header = f"📚 Все ваши домашние задания (подгруппа {user.subgroup}):"
 
-        day_statuses = {}
-        for hw in items[:6]:
-            if hw["deadline"] is not None:
-                day_statuses[hw["id"]] = get_day_status(hw["deadline"].date())
-
         text = format_assignments_list(
             items,
             header=header,
-            day_statuses=day_statuses,
             materials=materials,
             group_by_category=(subject_id is None),
         )
@@ -234,12 +228,10 @@ class BotRouter:
             f"🔥 Актуальные невыполненные дедлайны (подгруппа {user.subgroup})\n"
             f"Всего в работе: {len(pending)} | Горящих (<72 ч): {len(urgent)}"
         )
-        day_statuses = {}
-        for hw in pending[:6]:
-            if hw["deadline"] is not None:
-                day_statuses[hw["id"]] = get_day_status(hw["deadline"].date())
-
-        text = format_assignments_list(pending, header=header, day_statuses=day_statuses)
+        text = format_assignments_list(pending, header=header)
+        quote = get_motivational_quote()
+        if quote:
+            text += f"\n\n💡 Мотивация:\n{quote}"
         return text, self._main_kb(user), []
 
     def _handle_mark_menu(self, user):
@@ -283,7 +275,12 @@ class BotRouter:
         hw = self.repo.get_assignment_by_id(assignment_id)
         title = hw["title"] if hw else f"#{assignment_id}"
         status_text = "✅ отмечено как сданное" if new_status else "⏳ возвращено в работу"
-        return f"Задание «{title}» {status_text}.", self._main_kb(user), []
+        reply = f"Задание «{title}» {status_text}."
+        if new_status:
+            quote = get_motivational_quote()
+            if quote:
+                reply += f"\n\n💡 Мотивация:\n{quote}"
+        return reply, self._main_kb(user), []
 
     def _handle_settings(self, user):
         notif_str = "включены 🔔" if user.notifications_enabled else "выключены 🔕"
@@ -558,9 +555,7 @@ class BotRouter:
             self.sessions.pop(user.vk_id, None)
 
             if hw["deadline"] is not None:
-                day_status = get_day_status(hw["deadline"].date())
-                cal_note = f"\n📅 По календарю РФ ({hw['deadline'].strftime('%d.%m.%Y')}): {day_status}" if day_status else ""
-                deadline_line = f"⏰ Дедлайн: {hw['deadline'].strftime('%d.%m.%Y %H:%M')}{cal_note}"
+                deadline_line = f"⏰ Дедлайн: {hw['deadline'].strftime('%d.%m.%Y %H:%M')}"
             else:
                 deadline_line = "⏰ Дедлайн: не указан"
 
