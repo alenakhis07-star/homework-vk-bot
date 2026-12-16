@@ -7,6 +7,7 @@ DATE_FORMATS = (
     "%Y-%m-%d %H:%M",
     "%Y-%m-%d",
 )
+DEFAULT_DEADLINE_TIME = (23, 59)
 
 LINK_PATTERN = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
 
@@ -107,17 +108,34 @@ def format_links_as_plain(text):
     return LINK_PATTERN.sub(r"\1 (\2)", text)
 
 
-def parse_deadline(raw_text):
+def parse_deadline(raw_text, now=None):
+    if not raw_text:
+        return None
     clean = raw_text.strip()
-    for fmt in DATE_FORMATS:
+    current = now or datetime.now()
+    # Сначала форматы со временем
+    for fmt in ("%d.%m.%Y %H:%M", "%d.%m %H:%M"):
         try:
             parsed = datetime.strptime(clean, fmt)
-            if fmt in ("%d.%m.%Y", "%Y-%m-%d"):
-                parsed = parsed.replace(hour=23, minute=59)
-            return parsed
         except ValueError:
             continue
+        if "%Y" not in fmt:
+            parsed = parsed.replace(year=current.year)
+        return parsed
+
+    # Форматы без времени — дедлайн автоматически до 23:59
+    hour, minute = DEFAULT_DEADLINE_TIME
+    for fmt in ("%d.%m.%Y", "%d.%m"):
+        try:
+            parsed = datetime.strptime(clean, fmt)
+        except ValueError:
+            continue
+        if "%Y" not in fmt:
+            parsed = parsed.replace(year=current.year)
+        return parsed.replace(hour=hour, minute=minute, second=0, microsecond=0)
+
     return None
+
 
 
 def format_time_left(deadline, now=None):

@@ -500,7 +500,7 @@ class BotRouter:
             saved["subgroup"] = None if raw_sub == 0 else raw_sub
             self._set_state(user.vk_id, "admin_add_deadline", saved)
             return (
-                "➕ Шаг 5/5: Введите дедлайн (ДД.ММ.ГГГГ ЧЧ:ММ или ДД.ММ.ГГГГ),\n"
+                "➕ Шаг 5/5: Введите дедлайн (ДД.ММ.ГГГГ ЧЧ:ММ или ДД.ММ),\n"
                 "либо нажмите «⏭ Без дедлайна» (или напишите «-»):",
                 build_deadline_input_keyboard(),
                 [],
@@ -513,7 +513,7 @@ class BotRouter:
                 deadline = parse_deadline(text)
                 if deadline is None:
                     return (
-                        "❌ Неверный формат даты. Введите, например: 20.12.2026 23:59 или нажмите «⏭ Без дедлайна».",
+                        "❌ Неверный формат даты. Введите например, 20.12 или 20.12.2026 18:00 или нажмите «⏭ Без дедлайна».",
                         build_deadline_input_keyboard(),
                         [],
                     )
