@@ -21,6 +21,7 @@ from services.formatter import (
     format_assignments_list,
     format_group_stats,
     format_subject_materials,
+    format_user_stats,
     parse_deadline,
 )
 
@@ -105,6 +106,9 @@ class BotRouter:
         if action == "show_materials":
             return self._handle_show_materials(user, int(data.get("subject_id", 0)))
 
+        if action == "my_stats" or cmd in ("📊 моя статистика", "моя статистика", "статистика", "прогресс"):
+            return self._handle_my_stats(user)
+
         if action == "settings" or cmd in ("⚙️ настройки", "настройки", "подгруппа"):
             return self._handle_settings(user)
 
@@ -142,8 +146,9 @@ class BotRouter:
         lines = [
             "ℹ️ Справка по командам бота:",
             "• 📚 Мои ДЗ — задания вашей подгруппы по предмету (тут же отметка и отмена сдачи)",
-            "• 🔥 Дедлайны — ближайшие невыполненные ДЗ и мотивирующая цитата",
+            "• 🔥 Дедлайны — ближайшие невыполненные ДЗ и мудрость дня",
             "• 📎 Материалы — постоянные ссылки предмета (репозитории, записи, ведомости)",
+            "• 📊 Моя статистика — ваш прогресс выполнения ДЗ всего и по предметам",
             "• ⚙️ Настройки — смена подгруппы и включение/выключение уведомлений",
             "• ❌ Отмена — выход из текущего ввода",
         ]
@@ -208,7 +213,7 @@ class BotRouter:
         text = format_assignments_list(pending, header=header)
         quote = get_motivational_quote()
         if quote:
-            text += f"\n\n💡 Мотивация:\n{quote}"
+            text += f"\n\n💡 Мудрость:\n{quote}"
         return text, self._main_kb(user), []
 
     def _handle_materials_menu(self, user):
@@ -225,6 +230,10 @@ class BotRouter:
             return "Предмет не найден.", self._main_kb(user), []
         return format_subject_materials(subj), self._main_kb(user), []
 
+    def _handle_my_stats(self, user):
+        stats = self.repo.get_user_stats(user)
+        return format_user_stats(stats), self._main_kb(user), []
+
     def _handle_toggle_done(self, user, assignment_id, subject_id=0, page=0):
         new_status = self.repo.toggle_submission(user.id, assignment_id)
         if new_status is None:
@@ -238,7 +247,7 @@ class BotRouter:
             reply = f"✅ Задание «{title}» отмечено как сданное!"
             quote = get_motivational_quote()
             if quote:
-                reply += f"\n\n💡 Мотивация:\n{quote}"
+                reply += f"\n\n💡 Мудрость:\n{quote}"
             reply += "\n\nЕсли нажали случайно — нажмите «↩️ Отменить» ниже:"
         else:
             reply = f"↩️ Сдача задания «{title}» отменена — оно снова в работе."

@@ -19,11 +19,13 @@ def build_main_menu(is_admin=False):
     kb.add_button("🔥 Дедлайны", color=VkKeyboardColor.PRIMARY, payload={"action": "deadlines"})
     kb.add_line()
     kb.add_button("📎 Материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "materials_menu"})
-    kb.add_button("⚙️ Настройки", color=VkKeyboardColor.SECONDARY, payload={"action": "settings"})
+    kb.add_button("📊 Моя статистика", color=VkKeyboardColor.PRIMARY, payload={"action": "my_stats"})
     kb.add_line()
+    kb.add_button("⚙️ Настройки", color=VkKeyboardColor.SECONDARY, payload={"action": "settings"})
     kb.add_button("ℹ️ Помощь", color=VkKeyboardColor.SECONDARY, payload={"action": "help"})
 
     if is_admin:
+        kb.add_line()
         kb.add_button("🛠 Админ-панель", color=VkKeyboardColor.POSITIVE, payload={"action": "admin_menu"})
 
     return kb.get_keyboard()

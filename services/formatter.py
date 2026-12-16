@@ -183,6 +183,32 @@ def format_subject_materials(subject):
     return f"{header}\n\n{subject.materials}"
 
 
+def format_user_stats(stats):
+    total = stats["total"]
+    done = stats["done"]
+    percent = round(done * 100 / total) if total > 0 else 0
+    filled = round(done * 10 / total) if total > 0 else 0
+    bar = "🟩" * filled + "⬜" * (10 - filled)
+
+    sub_note = f" (подгруппа {stats['subgroup']})" if stats["subgroup"] else ""
+    lines = [
+        f"📊 Ваша статистика{sub_note}",
+        f"Всего выполнено: {done} из {total} ({percent}%)",
+        bar,
+        "",
+        "По предметам:",
+    ]
+
+    for item in stats["by_subject"]:
+        if item["total"] == 0:
+            lines.append(f"• {item['label']}: нет заданий")
+        else:
+            mark = " ✅" if item["done"] == item["total"] else ""
+            lines.append(f"• {item['label']}: {item['done']} из {item['total']}{mark}")
+
+    return "\n".join(lines)
+
+
 def format_group_stats(stats):
     return (
         "📊 Статистика бота группы:\n\n"

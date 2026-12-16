@@ -443,6 +443,33 @@ class HomeworkRepository:
                 sub.reminded_3h = True
             self._commit(session)
 
+    def get_user_stats(self, user):
+        subjects = self.list_subjects()
+        items = self.get_assignments_for_user(user)
+
+        total = len(items)
+        done = sum(1 for hw in items if hw["is_done"])
+
+        by_subject = []
+        for subj in subjects:
+            subj_items = [hw for hw in items if hw["subject_id"] == subj.id]
+            subj_total = len(subj_items)
+            subj_done = sum(1 for hw in subj_items if hw["is_done"])
+            by_subject.append(
+                {
+                    "label": subj.button_label(),
+                    "done": subj_done,
+                    "total": subj_total,
+                }
+            )
+
+        return {
+            "subgroup": user.subgroup,
+            "done": done,
+            "total": total,
+            "by_subject": by_subject,
+        }
+
     def get_group_stats(self, now=None):
         current_time = now or datetime.now()
         with self.session_factory() as session:
