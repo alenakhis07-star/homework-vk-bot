@@ -142,7 +142,7 @@ def build_admin_menu_keyboard():
     kb.add_button("✏️ Редактировать", color=VkKeyboardColor.PRIMARY, payload={"action": "admin_edit_list"})
     kb.add_line()
     kb.add_button("🗑 Удалить ДЗ", color=VkKeyboardColor.NEGATIVE, payload={"action": "admin_delete_list"})
-    kb.add_button("📎 Материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "admin_materials_list"})
+    kb.add_button("📎 Изменить материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "admin_materials_list"})
     kb.add_line()
     kb.add_button("📚 Новый предмет", color=VkKeyboardColor.POSITIVE, payload={"action": "admin_add_subject"})
     kb.add_button("✖️ Удалить предмет", color=VkKeyboardColor.NEGATIVE, payload={"action": "admin_del_subject_list"})
