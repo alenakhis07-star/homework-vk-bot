@@ -144,7 +144,7 @@ def format_time_left(deadline, now=None):
 def format_assignment_line(hw, now=None):
     status_icon = "✅ Сдано" if hw["is_done"] else "⏳ В работе"
     lines = [
-        f"#{hw['id']} | {hw['subject_name']} ({hw['subgroup_label']})",
+        f"{hw['subject_name']} ({hw['subgroup_label']})",
         f"📌 {hw['title']}",
     ]
     if hw["description"]:

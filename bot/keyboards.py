@@ -96,7 +96,8 @@ def build_toggle_done_keyboard(items, page=0, subject_id=0):
         if idx > 0:
             kb.add_line()
         prefix = "✅" if hw["is_done"] else "⏳"
-        label = short_label(f"{prefix} #{hw['id']} {hw['title']}", max_len=36)
+        title_part = f"{hw['subject_name']}: {hw['title']}" if subject_id == 0 else hw["title"]
+        label = short_label(f"{prefix} {title_part}", max_len=36)
         kb.add_button(
             label,
             color=VkKeyboardColor.POSITIVE if hw["is_done"] else VkKeyboardColor.PRIMARY,
@@ -176,7 +177,8 @@ def build_admin_assignments_keyboard(assignments, action, page_action, page=0, s
     for idx, hw in enumerate(page_items):
         if idx > 0:
             kb.add_line()
-        label = short_label(f"#{hw['id']} {hw['title']}", max_len=36)
+        title_part = f"{hw['subject_name']}: {hw['title']}" if subject_id == 0 else hw["title"]
+        label = short_label(title_part, max_len=36)
         kb.add_button(label, color=VkKeyboardColor.SECONDARY, payload={"action": action, "assignment_id": hw["id"]})
 
     if total_pages > 1:

@@ -273,7 +273,7 @@ class BotRouter:
         if new_status is None:
             return "Задание не найдено или уже удалено.", self._main_kb(user), []
         hw = self.repo.get_assignment_by_id(assignment_id)
-        title = hw["title"] if hw else f"#{assignment_id}"
+        title = hw["title"] if hw else "задание"
         status_text = "✅ отмечено как сданное" if new_status else "⏳ возвращено в работу"
         reply = f"Задание «{title}» {status_text}."
         if new_status:
@@ -346,7 +346,7 @@ class BotRouter:
             if hw is None:
                 return "Задание не найдено.", self._main_kb(user), []
             return (
-                f"✏️ Редактирование #{hw['id']}: {hw['title']}\nЧто нужно изменить?",
+                f"✏️ Редактирование: {hw['title']}\nЧто нужно изменить?",
                 build_edit_field_keyboard(hw["id"]),
                 [],
             )
@@ -397,7 +397,7 @@ class BotRouter:
             if hw is None:
                 return "Задание не найдено.", self._main_kb(user), []
             return (
-                f"Вы уверены, что хотите удалить задание #{hw['id']} «{hw['title']}»?",
+                f"Вы уверены, что хотите удалить задание «{hw['title']}»?",
                 build_confirm_delete_keyboard(hw["id"]),
                 [],
             )
@@ -405,7 +405,7 @@ class BotRouter:
         if action == "admin_delete_confirm":
             hw_id = int(data.get("assignment_id", 0))
             deleted = self.repo.delete_assignment(hw_id)
-            msg = f"🗑 Задание #{hw_id} удалено." if deleted else "Задание не найдено."
+            msg = "🗑 Задание удалено." if deleted else "Задание не найдено."
             return msg, self._main_kb(user), []
 
         if action == "admin_materials_list":
@@ -560,7 +560,7 @@ class BotRouter:
                 deadline_line = "⏰ Дедлайн: не указан"
 
             reply = (
-                f"✅ Задание #{hw['id']} добавлено!\n\n"
+                "✅ Задание добавлено!\n\n"
                 f"📚 {hw['subject_name']} ({hw['subgroup_label']})\n"
                 f"📌 {hw['title']}\n"
                 f"{deadline_line}"
@@ -580,7 +580,7 @@ class BotRouter:
             self.sessions.pop(user.vk_id, None)
             if hw is None:
                 return "Задание не найдено.", self._main_kb(user), []
-            return f"✅ Подгруппа задания #{hw['id']} обновлена: {hw['subgroup_label']}.", self._main_kb(user), []
+            return f"✅ Подгруппа задания «{hw['title']}» обновлена: {hw['subgroup_label']}.", self._main_kb(user), []
 
         if step == "admin_edit_value":
             hw_id = saved["assignment_id"]
@@ -608,7 +608,7 @@ class BotRouter:
             self.sessions.pop(user.vk_id, None)
             if hw is None:
                 return "Задание не найдено.", self._main_kb(user), []
-            return f"✅ Задание #{hw['id']} успешно обновлено!", self._main_kb(user), []
+            return f"✅ Задание «{hw['title']}» успешно обновлено!", self._main_kb(user), []
 
         if step == "admin_new_subject_name":
             if not text:
