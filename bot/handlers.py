@@ -100,22 +100,22 @@ class BotRouter:
                 page=int(data.get("page", 0)),
             )
 
-        if action == "materials_menu" or cmd in ("📎 материалы", "материалы", "ссылки"):
+        if action == "materials_menu" or cmd in ("📎 материалы", "материалы"):
             return self._handle_materials_menu(user)
 
         if action == "show_materials":
             return self._handle_show_materials(user, int(data.get("subject_id", 0)))
 
-        if action == "my_stats" or cmd in ("📊 моя статистика", "моя статистика", "статистика", "прогресс"):
+        if action == "my_stats" or cmd in ("📊 моя статистика", "моя статистика"):
             return self._handle_my_stats(user)
 
-        if action == "settings" or cmd in ("⚙️ настройки", "настройки", "подгруппа"):
+        if action == "settings" or cmd in ("⚙️ настройки", "настройки"):
             return self._handle_settings(user)
 
         if action == "toggle_notifications":
             return self._handle_toggle_notifications(user)
 
-        if action.startswith("admin_") or cmd in ("🛠 админ-панель", "админ-панель", "админ"):
+        if action.startswith("admin_") or cmd in ("🛠 админ-панель", "админ-панель"):
             return self._handle_admin_action(user, action or "admin_menu", data)
 
         return (
