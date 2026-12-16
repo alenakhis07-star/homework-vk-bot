@@ -107,6 +107,7 @@ def main():
                     try:
                         existing = repo.get_user_by_vk_id(from_id)
                         full_name = existing.full_name if existing else get_user_name(vk, from_id)
+                        print(f"Сообщение от {full_name} ({from_id}): {text}")
 
                         answer, kb, broadcasts = router.handle_message(
                             vk_id=from_id,
