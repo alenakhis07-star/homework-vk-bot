@@ -18,14 +18,12 @@ def build_main_menu(is_admin=False):
     kb.add_button("📚 Мои ДЗ", color=VkKeyboardColor.PRIMARY, payload={"action": "my_hw"})
     kb.add_button("🔥 Дедлайны", color=VkKeyboardColor.PRIMARY, payload={"action": "deadlines"})
     kb.add_line()
-    kb.add_button("✅ Отметить сдачу", color=VkKeyboardColor.POSITIVE, payload={"action": "mark_menu"})
     kb.add_button("📎 Материалы", color=VkKeyboardColor.PRIMARY, payload={"action": "materials_menu"})
-    kb.add_line()
     kb.add_button("⚙️ Настройки", color=VkKeyboardColor.SECONDARY, payload={"action": "settings"})
+    kb.add_line()
     kb.add_button("ℹ️ Помощь", color=VkKeyboardColor.SECONDARY, payload={"action": "help"})
 
     if is_admin:
-        kb.add_line()
         kb.add_button("🛠 Админ-панель", color=VkKeyboardColor.POSITIVE, payload={"action": "admin_menu"})
 
     return kb.get_keyboard()
@@ -38,16 +36,15 @@ def build_subgroup_keyboard():
     return kb.get_keyboard()
 
 
-def build_subjects_keyboard(subjects, action="filter_subject", include_all=True, all_label="📋 Все предметы", page=0):
+def build_subjects_keyboard(subjects, action="filter_subject", page=0):
     kb = VkKeyboard(inline=True)
-    max_single_page = 8 if include_all else 10
 
-    if len(subjects) <= max_single_page:
+    if len(subjects) <= 10:
         page_subjects = subjects
         total_pages = 1
         current_page = 0
     else:
-        per_page = 6
+        per_page = 8
         total_pages = max(1, (len(subjects) + per_page - 1) // per_page)
         current_page = max(0, min(page, total_pages - 1))
         start = current_page * per_page
@@ -62,30 +59,25 @@ def build_subjects_keyboard(subjects, action="filter_subject", include_all=True,
             payload={"action": action, "subject_id": subject.id},
         )
 
-    if include_all:
-        if page_subjects:
-            kb.add_line()
-        kb.add_button(all_label, color=VkKeyboardColor.PRIMARY, payload={"action": action, "subject_id": 0})
-
     if total_pages > 1:
         kb.add_line()
         if current_page > 0:
             kb.add_button(
                 "◀️ Назад",
                 color=VkKeyboardColor.SECONDARY,
-                payload={"action": "subjects_page", "target": action, "all": int(include_all), "page": current_page - 1},
+                payload={"action": "subjects_page", "target": action, "page": current_page - 1},
             )
         if current_page < total_pages - 1:
             kb.add_button(
                 "Вперёд ▶️",
                 color=VkKeyboardColor.SECONDARY,
-                payload={"action": "subjects_page", "target": action, "all": int(include_all), "page": current_page + 1},
+                payload={"action": "subjects_page", "target": action, "page": current_page + 1},
             )
 
     return kb.get_keyboard()
 
 
-def build_toggle_done_keyboard(items, page=0, subject_id=0):
+def build_toggle_done_keyboard(items, subject_id, page=0):
     kb = VkKeyboard(inline=True)
     total_pages = max(1, (len(items) + ITEMS_PER_PAGE - 1) // ITEMS_PER_PAGE)
     current_page = max(0, min(page, total_pages - 1))
@@ -95,13 +87,22 @@ def build_toggle_done_keyboard(items, page=0, subject_id=0):
     for idx, hw in enumerate(page_items):
         if idx > 0:
             kb.add_line()
-        prefix = "✅" if hw["is_done"] else "⏳"
-        title_part = f"{hw['subject_name']}: {hw['title']}" if subject_id == 0 else hw["title"]
-        label = short_label(f"{prefix} {title_part}", max_len=36)
+        if hw["is_done"]:
+            label = short_label(f"↩️ Отменить: {hw['title']}", max_len=36)
+            color = VkKeyboardColor.SECONDARY
+        else:
+            label = short_label(f"✅ Сдать: {hw['title']}", max_len=36)
+            color = VkKeyboardColor.POSITIVE
+
         kb.add_button(
             label,
-            color=VkKeyboardColor.POSITIVE if hw["is_done"] else VkKeyboardColor.PRIMARY,
-            payload={"action": "toggle_done", "assignment_id": hw["id"]},
+            color=color,
+            payload={
+                "action": "toggle_done",
+                "assignment_id": hw["id"],
+                "subject_id": subject_id,
+                "page": current_page,
+            },
         )
 
     if total_pages > 1:
@@ -110,13 +111,13 @@ def build_toggle_done_keyboard(items, page=0, subject_id=0):
             kb.add_button(
                 "◀️ Назад",
                 color=VkKeyboardColor.SECONDARY,
-                payload={"action": "mark_subject", "subject_id": subject_id, "page": current_page - 1},
+                payload={"action": "filter_subject", "subject_id": subject_id, "page": current_page - 1},
             )
         if current_page < total_pages - 1:
             kb.add_button(
                 "Вперёд ▶️",
                 color=VkKeyboardColor.SECONDARY,
-                payload={"action": "mark_subject", "subject_id": subject_id, "page": current_page + 1},
+                payload={"action": "filter_subject", "subject_id": subject_id, "page": current_page + 1},
             )
 
     return kb.get_keyboard()
@@ -177,8 +178,7 @@ def build_admin_assignments_keyboard(assignments, action, page_action, page=0, s
     for idx, hw in enumerate(page_items):
         if idx > 0:
             kb.add_line()
-        title_part = f"{hw['subject_name']}: {hw['title']}" if subject_id == 0 else hw["title"]
-        label = short_label(title_part, max_len=36)
+        label = short_label(hw["title"], max_len=36)
         kb.add_button(label, color=VkKeyboardColor.SECONDARY, payload={"action": action, "assignment_id": hw["id"]})
 
     if total_pages > 1:

@@ -18,7 +18,6 @@ from bot.keyboards import (
 )
 from services.external_api import get_motivational_quote
 from services.formatter import (
-    format_all_materials,
     format_assignments_list,
     format_group_stats,
     format_subject_materials,
@@ -81,33 +80,30 @@ class BotRouter:
                 [],
             )
 
-        if action == "my_hw" or cmd in ("📚 мои дз", "мои дз", "дз"):
+        if action in ("my_hw", "mark_menu") or cmd in ("📚 мои дз", "✅ отметить сдачу", "мои дз", "дз"):
             return self._handle_my_hw_menu(user)
 
         if action == "filter_subject":
             subject_id = int(data.get("subject_id", 0))
-            return self._handle_show_assignments(user, subject_id or None)
+            page = int(data.get("page", 0))
+            return self._handle_show_assignments(user, subject_id, page=page)
 
         if action == "deadlines" or cmd.startswith("🔥 дедлайны") or cmd == "дедлайны":
             return self._handle_deadlines(user)
 
-        if action == "mark_menu" or cmd in ("✅ отметить сдачу", "отметить сдачу", "сдача"):
-            return self._handle_mark_menu(user)
-
-        if action == "mark_subject":
-            subject_id = int(data.get("subject_id", 0))
-            page = int(data.get("page", 0))
-            return self._handle_mark_subject(user, subject_id or None, page=page)
-
         if action == "toggle_done":
-            return self._handle_toggle_done(user, int(data.get("assignment_id", 0)))
+            return self._handle_toggle_done(
+                user,
+                int(data.get("assignment_id", 0)),
+                subject_id=int(data.get("subject_id", 0)),
+                page=int(data.get("page", 0)),
+            )
 
         if action == "materials_menu" or cmd in ("📎 материалы", "материалы", "ссылки"):
             return self._handle_materials_menu(user)
 
         if action == "show_materials":
-            subject_id = int(data.get("subject_id", 0))
-            return self._handle_show_materials(user, subject_id or None)
+            return self._handle_show_materials(user, int(data.get("subject_id", 0)))
 
         if action == "settings" or cmd in ("⚙️ настройки", "настройки", "подгруппа"):
             return self._handle_settings(user)
@@ -145,9 +141,8 @@ class BotRouter:
     def _handle_help(self, user):
         lines = [
             "ℹ️ Справка по командам бота:",
-            "• 📚 Мои ДЗ — задания вашей подгруппы по блокам ИРНИТУ и МФТИ",
+            "• 📚 Мои ДЗ — задания вашей подгруппы по предмету (тут же отметка и отмена сдачи)",
             "• 🔥 Дедлайны — ближайшие невыполненные ДЗ и мотивирующая цитата",
-            "• ✅ Отметить сдачу — отметить выполненную работу по предмету",
             "• 📎 Материалы — постоянные ссылки предмета (репозитории, записи, ведомости)",
             "• ⚙️ Настройки — смена подгруппы и включение/выключение уведомлений",
             "• ❌ Отмена — выход из текущего ввода",
@@ -170,7 +165,7 @@ class BotRouter:
         subjects = self.repo.list_subjects()
         return (
             f"📚 Выберите дисциплину (подгруппа {user.subgroup}):",
-            build_subjects_keyboard(subjects, action="filter_subject", include_all=True),
+            build_subjects_keyboard(subjects, action="filter_subject"),
             [],
         )
 
@@ -178,46 +173,28 @@ class BotRouter:
         target = str(data.get("target", "filter_subject"))
         if target.startswith("admin_") and not user.is_admin():
             return "⛔ Доступ запрещён.", self._main_kb(user), []
-        include_all = bool(int(data.get("all", 1)))
         page = int(data.get("page", 0))
-        all_labels = {
-            "filter_subject": "📋 Все предметы",
-            "mark_subject": "📋 Все задания",
-            "show_materials": "📋 Все материалы",
-            "admin_edit_subject": "📋 Все задания",
-            "admin_delete_subject": "📋 Все задания",
-        }
         subjects = self.repo.list_subjects()
         return (
             f"Выберите дисциплину (страница {page + 1}):",
-            build_subjects_keyboard(
-                subjects,
-                action=target,
-                include_all=include_all,
-                all_label=all_labels.get(target, "📋 Все предметы"),
-                page=page,
-            ),
+            build_subjects_keyboard(subjects, action=target, page=page),
             [],
         )
 
-    def _handle_show_assignments(self, user, subject_id):
-        items = self.repo.get_assignments_for_user(user, subject_id=subject_id)
-        materials = None
-        if subject_id is not None:
-            subj = self.repo.get_subject_by_id(subject_id)
-            title = subj.button_label() if subj else "Предмет"
-            header = f"📚 Домашние задания — {title} (подгруппа {user.subgroup}):"
-            materials = subj.materials if subj else None
-        else:
-            header = f"📚 Все ваши домашние задания (подгруппа {user.subgroup}):"
+    def _handle_show_assignments(self, user, subject_id, page=0):
+        subj = self.repo.get_subject_by_id(subject_id)
+        if subj is None:
+            return "Предмет не найден.", self._main_kb(user), []
 
-        text = format_assignments_list(
-            items,
-            header=header,
-            materials=materials,
-            group_by_category=(subject_id is None),
-        )
-        return text, self._main_kb(user), []
+        items = self.repo.get_assignments_for_user(user, subject_id=subj.id)
+        header = f"📚 Домашние задания — {subj.button_label()} ({subj.category}, подгруппа {user.subgroup}):"
+        text = format_assignments_list(items, header=header, materials=subj.materials)
+
+        if not items:
+            return text, self._main_kb(user), []
+
+        text += "\n\n👇 Нажмите кнопку ниже, чтобы отметить сдачу или отменить её:"
+        return text, build_toggle_done_keyboard(items, subject_id=subj.id, page=page), []
 
     def _handle_deadlines(self, user):
         items = self.repo.get_assignments_for_user(user, only_active=True)
@@ -234,53 +211,41 @@ class BotRouter:
             text += f"\n\n💡 Мотивация:\n{quote}"
         return text, self._main_kb(user), []
 
-    def _handle_mark_menu(self, user):
-        subjects = self.repo.list_subjects()
-        return (
-            "✅ Выберите предмет, чтобы отметить выполненное ДЗ:",
-            build_subjects_keyboard(subjects, action="mark_subject", include_all=True, all_label="📋 Все задания"),
-            [],
-        )
-
-    def _handle_mark_subject(self, user, subject_id, page=0):
-        items = self.repo.get_assignments_for_user(user, subject_id=subject_id)
-        if not items:
-            return "По этому выбору пока нет заданий.", self._main_kb(user), []
-        return (
-            "Нажмите на задание, чтобы переключить статус (✅ Сдано / ⏳ В работе):",
-            build_toggle_done_keyboard(items, page=page, subject_id=subject_id or 0),
-            [],
-        )
-
     def _handle_materials_menu(self, user):
         subjects = self.repo.list_subjects()
         return (
             "📎 Выберите предмет, чтобы открыть полезные ссылки и материалы:",
-            build_subjects_keyboard(subjects, action="show_materials", include_all=True, all_label="📋 Все материалы"),
+            build_subjects_keyboard(subjects, action="show_materials"),
             [],
         )
 
     def _handle_show_materials(self, user, subject_id):
-        if subject_id is not None:
-            subj = self.repo.get_subject_by_id(subject_id)
-            if subj is None:
-                return "Предмет не найден.", self._main_kb(user), []
-            return format_subject_materials(subj), self._main_kb(user), []
-        return format_all_materials(self.repo.list_subjects()), self._main_kb(user), []
+        subj = self.repo.get_subject_by_id(subject_id)
+        if subj is None:
+            return "Предмет не найден.", self._main_kb(user), []
+        return format_subject_materials(subj), self._main_kb(user), []
 
-    def _handle_toggle_done(self, user, assignment_id):
+    def _handle_toggle_done(self, user, assignment_id, subject_id=0, page=0):
         new_status = self.repo.toggle_submission(user.id, assignment_id)
         if new_status is None:
             return "Задание не найдено или уже удалено.", self._main_kb(user), []
+
         hw = self.repo.get_assignment_by_id(assignment_id)
         title = hw["title"] if hw else "задание"
-        status_text = "✅ отмечено как сданное" if new_status else "⏳ возвращено в работу"
-        reply = f"Задание «{title}» {status_text}."
+        target_subject_id = subject_id or (hw["subject_id"] if hw else 0)
+
         if new_status:
+            reply = f"✅ Задание «{title}» отмечено как сданное!"
             quote = get_motivational_quote()
             if quote:
                 reply += f"\n\n💡 Мотивация:\n{quote}"
-        return reply, self._main_kb(user), []
+            reply += "\n\nЕсли нажали случайно — нажмите «↩️ Отменить» ниже:"
+        else:
+            reply = f"↩️ Сдача задания «{title}» отменена — оно снова в работе."
+
+        items = self.repo.get_assignments_for_user(user, subject_id=target_subject_id) if target_subject_id else []
+        kb = build_toggle_done_keyboard(items, subject_id=target_subject_id, page=page) if items else self._main_kb(user)
+        return reply, kb, []
 
     def _handle_settings(self, user):
         notif_str = "включены 🔔" if user.notifications_enabled else "выключены 🔕"
@@ -317,7 +282,7 @@ class BotRouter:
             self._set_state(user.vk_id, "admin_add_subject")
             return (
                 "➕ Шаг 1/5: Выберите дисциплину для нового ДЗ:",
-                build_subjects_keyboard(subjects, action="admin_pick_subject", include_all=False),
+                build_subjects_keyboard(subjects, action="admin_pick_subject"),
                 [],
             )
 
@@ -325,7 +290,7 @@ class BotRouter:
             subjects = self.repo.list_subjects()
             return (
                 "✏️ Выберите предмет для редактирования ДЗ:",
-                build_subjects_keyboard(subjects, action="admin_edit_subject", include_all=True, all_label="📋 Все задания"),
+                build_subjects_keyboard(subjects, action="admin_edit_subject"),
                 [],
             )
 
@@ -376,7 +341,7 @@ class BotRouter:
             subjects = self.repo.list_subjects()
             return (
                 "🗑 Выберите предмет для удаления ДЗ:",
-                build_subjects_keyboard(subjects, action="admin_delete_subject", include_all=True, all_label="📋 Все задания"),
+                build_subjects_keyboard(subjects, action="admin_delete_subject"),
                 [],
             )
 
@@ -412,7 +377,7 @@ class BotRouter:
             subjects = self.repo.list_subjects()
             return (
                 "📎 Выберите предмет, чтобы обновить его материалы и ссылки:",
-                build_subjects_keyboard(subjects, action="admin_materials_pick", include_all=False),
+                build_subjects_keyboard(subjects, action="admin_materials_pick"),
                 [],
             )
 
@@ -443,7 +408,7 @@ class BotRouter:
                 return "В базе нет предметов для удаления.", self._main_kb(user), []
             return (
                 "✖️ Выберите предмет для удаления (его ДЗ тоже будут удалены):",
-                build_subjects_keyboard(subjects, action="admin_del_subject_pick", include_all=False),
+                build_subjects_keyboard(subjects, action="admin_del_subject_pick"),
                 [],
             )
 
@@ -482,7 +447,7 @@ class BotRouter:
                 subjects = self.repo.list_subjects()
                 return (
                     "Нажмите кнопку с нужной дисциплиной (или «Отмена»):",
-                    build_subjects_keyboard(subjects, action="admin_pick_subject", include_all=False),
+                    build_subjects_keyboard(subjects, action="admin_pick_subject"),
                     [],
                 )
             subj = self.repo.get_subject_by_id(int(data.get("subject_id", 0)))

@@ -161,22 +161,11 @@ def format_assignment_line(hw, now=None):
     return "\n".join(lines)
 
 
-def format_assignments_list(items, header, now=None, materials=None, group_by_category=False):
+def format_assignments_list(items, header, now=None, materials=None):
     blocks = [header]
 
     if not items:
         blocks.append("Заданий пока нет 🎉")
-    elif group_by_category:
-        irnitu = [hw for hw in items if hw.get("subject_category") != "МФТИ"]
-        mipt = [hw for hw in items if hw.get("subject_category") == "МФТИ"]
-        if irnitu:
-            blocks.append("🖨 ДЗ ИРНИТУ")
-            for hw in irnitu:
-                blocks.append(format_assignment_line(hw, now=now))
-        if mipt:
-            blocks.append("🌐 ДЗ МФТИ")
-            for hw in mipt:
-                blocks.append(format_assignment_line(hw, now=now))
     else:
         for hw in items:
             blocks.append(format_assignment_line(hw, now=now))
@@ -192,27 +181,6 @@ def format_subject_materials(subject):
     if not subject.materials:
         return f"{header}\n\nМатериалы пока не добавлены."
     return f"{header}\n\n{subject.materials}"
-
-
-def format_all_materials(subjects):
-    blocks = ["📎 Полезные материалы и ссылки по предметам"]
-    irnitu = [s for s in subjects if s.category != "МФТИ" and s.materials]
-    mipt = [s for s in subjects if s.category == "МФТИ" and s.materials]
-
-    if irnitu:
-        blocks.append("🖨 ИРНИТУ")
-        for s in irnitu:
-            blocks.append(f"[{s.button_label()}]\n{s.materials}")
-
-    if mipt:
-        blocks.append("🌐 МФТИ")
-        for s in mipt:
-            blocks.append(f"[{s.button_label()}]\n{s.materials}")
-
-    if len(blocks) == 1:
-        blocks.append("Материалы пока не добавлены.")
-
-    return "\n\n".join(blocks)
 
 
 def format_group_stats(stats):

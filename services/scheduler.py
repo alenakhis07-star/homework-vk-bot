@@ -28,7 +28,7 @@ def check_and_send_reminders(repo, send_func, now=None):
                 f"📚 {hw['subject_name']} ({hw['subgroup_label']})\n"
                 f"📌 {hw['title']}\n"
                 f"🕒 Сдать до: {hw['deadline'].strftime('%d.%m.%Y %H:%M')} ({left_str})\n\n"
-                "Если работа уже сдана, отметьте её кнопкой «✅ Отметить сдачу»."
+                "Если работа уже сдана, отметьте её в разделе «📚 Мои ДЗ»."
             )
             try:
                 send_func(user.vk_id, message)

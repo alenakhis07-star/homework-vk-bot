@@ -1,37 +1,24 @@
-import json
-import random
-
 import requests
 from requests.exceptions import RequestException
 
-QUOTE_API_URL = "http://api.forismatic.com/api/1.0/"
-
-FALLBACK_QUOTES = [
-    ("Дорогу осилит идущий.", "Латинская пословица"),
-    ("Маленькие шаги каждый день приводят к большим результатам.", ""),
-    ("Секрет успеха — начать делать.", "Марк Твен"),
-    ("Знание — это инвестиция, которая всегда окупается.", "Бенджамин Франклин"),
-    ("Сделанное сегодня лучше идеального завтра.", ""),
-]
+QUOTE_API_URL = "https://randstuff.ru/saying/generate/"
 
 
 def get_motivational_quote():
-    params = {
-        "method": "getQuote",
-        "format": "json",
-        "lang": "ru",
+    headers = {
+        "X-Requested-With": "XMLHttpRequest",
+        "User-Agent": "Mozilla/5.0",
     }
     try:
-        response = requests.get(QUOTE_API_URL, params=params, timeout=5)
+        response = requests.post(QUOTE_API_URL, headers=headers, timeout=5)
         response.raise_for_status()
-        clean_json = response.text.replace("\\'", "'")
-        data = json.loads(clean_json)
-        quote = data.get("quoteText", "").strip()
-        author = data.get("quoteAuthor", "").strip()
-        if quote:
-            return f"«{quote}» — {author}" if author else f"«{quote}»"
+        data = response.json()
     except (RequestException, ValueError):
-        pass
+        return None
 
-    quote, author = random.choice(FALLBACK_QUOTES)
+    saying = data.get("saying") or {}
+    quote = str(saying.get("text", "")).strip()
+    author = str(saying.get("author", "")).strip()
+    if not quote:
+        return None
     return f"«{quote}» — {author}" if author else f"«{quote}»"
