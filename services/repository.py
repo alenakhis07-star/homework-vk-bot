@@ -449,7 +449,7 @@ class HomeworkRepository:
 
         total = len(items)
         done = sum(1 for hw in items if hw["is_done"])
-
+        no_deadline = sum(1 for hw in items if hw["deadline"] is None and not hw["is_done"])
         by_subject = []
         for subj in subjects:
             subj_items = [hw for hw in items if hw["subject_id"] == subj.id]
@@ -467,6 +467,7 @@ class HomeworkRepository:
             "subgroup": user.subgroup,
             "done": done,
             "total": total,
+            "no_deadline": no_deadline,
             "by_subject": by_subject,
         }
 

@@ -204,6 +204,7 @@ def format_subject_materials(subject):
 def format_user_stats(stats):
     total = stats["total"]
     done = stats["done"]
+    no_deadline = stats.get("no_deadline", 0)
     percent = round(done * 100 / total) if total > 0 else 0
     filled = round(done * 10 / total) if total > 0 else 0
     bar = "🟩" * filled + "⬜" * (10 - filled)
@@ -213,9 +214,11 @@ def format_user_stats(stats):
         f"📊 Ваша статистика{sub_note}",
         f"Всего выполнено: {done} из {total} ({percent}%)",
         bar,
+        f"⚠️ Невыполненное без дедлайна: {no_deadline}",
         "",
         "По предметам:",
     ]
+
 
     for item in stats["by_subject"]:
         if item["total"] == 0:
