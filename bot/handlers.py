@@ -60,10 +60,6 @@ class BotRouter:
         if action == "help" or cmd in ("помощь", "ℹ️ помощь", "/help"):
             return self._handle_help(user)
 
-        if cmd in ("начать", "старт", "/start", "меню"):
-            self.sessions.pop(vk_id, None)
-            return self._handle_start(user)
-
         if action == "set_subgroup":
             return self._handle_set_subgroup(user, int(data.get("subgroup", 0)))
 
@@ -74,12 +70,8 @@ class BotRouter:
         if state is not None:
             return self._handle_dialog_step(user, state, clean_text, action, data)
 
-        if user.subgroup is None and not user.is_admin():
-            return (
-                "Сначала выберите вашу подгруппу, чтобы видеть только свои ДЗ:",
-                build_subgroup_keyboard(),
-                [],
-            )
+        if user.subgroup is None:
+            return self._handle_onboarding(user)
 
         if action in ("my_hw", "mark_menu") or cmd in ("📚 мои дз", "✅ отметить сдачу", "мои дз", "дз"):
             return self._handle_my_hw_menu(user)
@@ -124,23 +116,19 @@ class BotRouter:
             [],
         )
 
-    def _handle_start(self, user):
-        if user.subgroup is None:
-            role_note = " (роль: Админ)" if user.is_admin() else ""
-            text = (
-                f"Привет, {user.full_name}!{role_note}\n\n"
-                "Я бот для учёта и распределения домашних заданий группы.\n"
-                "Выберите вашу подгруппу, чтобы видеть только актуальные ДЗ:"
-            )
-            return text, build_subgroup_keyboard(), []
-
-        urgent = self.repo.get_urgent_assignments_for_user(user)
+    def _handle_onboarding(self, user):
+        role_note = " (роль: Админ)" if user.is_admin() else ""
         text = (
-            f"С возвращением, {user.full_name}!\n"
-            f"Ваша подгруппа: {user.subgroup} | Горящих дедлайнов (72 ч): {len(urgent)}.\n"
-            "Выберите раздел в меню ниже:"
+            f"👋 Привет, {user.full_name}!{role_note}\n\n"
+            "Я — бот для учёта домашних заданий вашей группы. "
+            "Я помогу:\n"
+            "• 📚 собрать все ДЗ по предметам и подгруппам в одном месте\n"
+            "• 🔥 напомнить о дедлайнах за 24 и 3 часа\n"
+            "• ✅ отметить сдачу прямо в чате\n"
+            "• 📊 показать ваш прогресс по каждому предмету\n\n"
+            "Чтобы я показывал только ваши задания, выберите подгруппу:"
         )
-        return text, self._main_kb(user), []
+        return text, build_subgroup_keyboard(), []
 
     def _handle_help(self, user):
         lines = [
