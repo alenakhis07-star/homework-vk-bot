@@ -126,7 +126,7 @@ class BotRouter:
 
     def _handle_start(self, user):
         if user.subgroup is None:
-            role_note = " (роль: Староста / Админ)" if user.is_admin() else ""
+            role_note = " (роль: Админ)" if user.is_admin() else ""
             text = (
                 f"Привет, {user.full_name}!{role_note}\n\n"
                 "Я бот для учёта и распределения домашних заданий группы.\n"
@@ -275,13 +275,13 @@ class BotRouter:
     def _handle_admin_action(self, user, action, data):
         if not user.is_admin():
             return (
-                "⛔ Доступ запрещён: добавлять и редактировать ДЗ может только староста (админ).",
+                "⛔ Доступ запрещён: добавлять и редактировать ДЗ может только админ.",
                 self._main_kb(user),
                 [],
             )
 
         if action == "admin_menu":
-            return "🛠 Админ-панель старосты. Выберите действие:", build_admin_menu_keyboard(), []
+            return "🛠 Админ-панель. Выберите действие:", build_admin_menu_keyboard(), []
 
         if action == "admin_stats":
             return format_group_stats(self.repo.get_group_stats()), self._main_kb(user), []
@@ -627,7 +627,7 @@ class BotRouter:
                 return "Текст объявления не может быть пустым.", build_cancel_keyboard(), []
             recipients = self.repo.list_all_users(only_notifications_enabled=True)
             broadcasts = [
-                (u.vk_id, f"📣 Объявление от старосты:\n\n{text}")
+                (u.vk_id, f"📣 Объявление от админа:\n\n{text}")
                 for u in recipients
                 if u.vk_id != user.vk_id
             ]
