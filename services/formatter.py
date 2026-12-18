@@ -140,7 +140,13 @@ def format_time_left(deadline, now=None):
 
 
 def format_assignment_line(hw, now=None):
-    status_icon = "✅ Сдано" if hw["is_done"] else "⏳ В работе"
+    is_overdue = hw["deadline"] is not None and hw["deadline"] < (now or datetime.now())
+    if hw["is_done"]:
+        status_icon = "✅ Сдано"
+    elif is_overdue:
+        status_icon = "🔴 Просрочено"
+    else:
+        status_icon = "⏳ В работе"
     lines = [
         f"{hw['subject_name']} ({hw['subgroup_label']})",
         f"📌 {hw['title']}",
@@ -185,6 +191,7 @@ def format_user_stats(stats):
     total = stats["total"]
     done = stats["done"]
     no_deadline = stats.get("no_deadline", 0)
+    overdue = stats.get("overdue", 0)
     percent = round(done * 100 / total) if total > 0 else 0
     filled = round(done * 10 / total) if total > 0 else 0
     bar = "🟩" * filled + "⬜" * (10 - filled)
@@ -194,6 +201,7 @@ def format_user_stats(stats):
         f"📊 Ваша статистика{sub_note}",
         f"Всего выполнено: {done} из {total} ({percent}%)",
         bar,
+        f"🔴 Невыполненное просроченное: {overdue}",
         f"⚠️ Невыполненное без дедлайна: {no_deadline}",
         "",
         "По предметам:",

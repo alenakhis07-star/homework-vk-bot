@@ -443,13 +443,14 @@ class HomeworkRepository:
                 sub.reminded_3h = True
             self._commit(session)
 
-    def get_user_stats(self, user):
+    def get_user_stats(self, user, now=None):
         subjects = self.list_subjects()
         items = self.get_assignments_for_user(user)
-
+        current_time = now or datetime.now()
         total = len(items)
         done = sum(1 for hw in items if hw["is_done"])
         no_deadline = sum(1 for hw in items if hw["deadline"] is None and not hw["is_done"])
+        overdue = sum(1 for hw in items if not hw["is_done"] and hw["deadline"] is not None and hw["deadline"] < current_time)
         by_subject = []
         for subj in subjects:
             subj_items = [hw for hw in items if hw["subject_id"] == subj.id]
@@ -468,6 +469,7 @@ class HomeworkRepository:
             "done": done,
             "total": total,
             "no_deadline": no_deadline,
+            "overdue": overdue,
             "by_subject": by_subject,
         }
 
