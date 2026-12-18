@@ -4,7 +4,7 @@ import requests
 from requests.exceptions import RequestException
 
 QUOTE_API_URL = "https://zenquotes.io/api/random"
-TRANSLATE_URL = "https://api.mymemory.translated.net/get"
+TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
 CACHE_TTL = 300
 
 _cache = {"text": None, "expires_at": 0.0}
@@ -25,12 +25,22 @@ FALLBACK_QUOTES = [
 def translate_to_ru(text: str) -> str:
     if not text:
         return ""
-    params = {"q": text, "langpair": "en|ru"}
+    params = {
+        "client": "gtx",
+        "sl": "en",
+        "tl": "ru",
+        "dt": "t",
+        "q": text,
+    }
     response = requests.get(TRANSLATE_URL, params=params, timeout=5)
     response.raise_for_status()
     data = response.json()
-    translated = str(data.get("responseData", {}).get("translatedText", "")).strip()
-    if not translated or "MYMEMORY WARNING" in translated.upper():
+    if not isinstance(data, list) or not data or not isinstance(data[0], list):
+        raise ValueError("translation unavailable")
+    translated = "".join(
+        str(chunk[0]) for chunk in data[0] if chunk and chunk[0] is not None
+    ).strip()
+    if not translated:
         raise ValueError("translation unavailable")
     return translated
 
@@ -53,18 +63,19 @@ def get_motivational_quote():
 
         quote_en = str(data[0].get("q", "")).strip()
         author_en = str(data[0].get("a", "")).strip()
-
         if not quote_en:
             return _cache["text"] or _fallback_quote()
         try:
             quote_ru = translate_to_ru(quote_en)
+            author_ru = translate_to_ru(author_en)
         except (RequestException, ValueError, KeyError):
             return _cache["text"] or _fallback_quote()
 
-        result = f"«{quote_ru}» — {author_en}" if author_en else f"«{quote_ru}»"
+        result = f"«{quote_ru}» — {author_ru}" if author_ru else f"«{quote_ru}»"
         _cache["text"] = result
         _cache["expires_at"] = now + CACHE_TTL
         return result
 
     except (RequestException, ValueError, IndexError, KeyError):
         return _cache["text"] or _fallback_quote()
+get_motivational_quote()
