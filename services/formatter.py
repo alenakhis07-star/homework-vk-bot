@@ -12,59 +12,39 @@ DEFAULT_DEADLINE_TIME = (23, 59)
 LINK_PATTERN = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
 
 
-def utf16_len(text):
+def _u16_len(text):
     # В ВК эмодзи считаются за 2 символа (UTF-16), а обычные буквы — за 1
-    total = 0
-    for ch in text:
-        total += 2 if ord(ch) > 0xFFFF else 1
-    return total
-
-
-def utf16_bounds(text, start_unit, length_units):
-    end_unit = start_unit + length_units
-    pos = 0
-    py_start = len(text)
-    py_end = len(text)
-    started = False
-
-    for idx, ch in enumerate(text):
-        if not started and pos >= start_unit:
-            py_start = idx
-            started = True
-        if pos >= end_unit:
-            py_end = idx
-            break
-        pos += 2 if ord(ch) > 0xFFFF else 1
-
-    return py_start, py_end
+    # Длина строки в юнитах UTF-16.
+    # Считается через байты UTF-16-LE: один юнит = ровно 2 байта.
+    return len(text.encode("utf-16-le")) // 2
 
 
 def apply_vk_format_links(text, format_data):
     if not text or not isinstance(format_data, dict):
         return text
 
-    items = format_data.get("items") or []
-    url_items = [it for it in items if it.get("type") == "url" and it.get("url")]
-    if not url_items:
+    items = [
+        it for it in (format_data.get("items") or [])
+        if it.get("type") == "url" and it.get("url")
+    ]
+    if not items:
         return text
-
-    url_items.sort(key=lambda it: int(it.get("offset", 0)), reverse=True)
-    result = text
-
-    for item in url_items:
-        offset = max(0, int(item.get("offset", 0)))
-        length = max(0, int(item.get("length", 0)))
-        start, end = utf16_bounds(result, offset, length)
-        if start >= end:
+    raw = text.encode("utf-16-le")
+    # Идём с конца, чтобы замена не сдвинула позиции ещё не обработанных ссылок.
+    for item in sorted(items, key=lambda it: int(it.get("offset", 0)), reverse=True):
+        start = max(0, int(item.get("offset", 0))) * 2
+        length = max(0, int(item.get("length", 0))) * 2
+        try:
+            label = raw[start:start + length].decode("utf-16-le")
+        except UnicodeDecodeError:
             continue
-
-        label = result[start:end]
+        if not label.strip():
+            continue
         url = str(item["url"]).strip()
         replacement = url if label.strip() == url else f"[{label}]({url})"
-        result = result[:start] + replacement + result[end:]
+        raw = raw[:start] + replacement.encode("utf-16-le") + raw[start + length:]
 
-    return result
-
+    return raw.decode("utf-16-le")
 
 def prepare_vk_message(text):
     if not text or "[" not in text:
@@ -76,13 +56,13 @@ def prepare_vk_message(text):
     offset = 0
 
     for match in LINK_PATTERN.finditer(text):
-        chunk = text[last_end : match.start()]
+        chunk = text[last_end:match.start()]
         parts.append(chunk)
-        offset += utf16_len(chunk)
+        offset += _u16_len(chunk)
 
         label = match.group(1)
         url = match.group(2)
-        label_len = utf16_len(label)
+        label_len = _u16_len(label)
 
         parts.append(label)
         items.append({"type": "url", "offset": offset, "length": label_len, "url": url})
