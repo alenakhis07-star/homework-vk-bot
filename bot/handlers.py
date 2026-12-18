@@ -181,7 +181,7 @@ class BotRouter:
 
         items = self.repo.get_assignments_for_user(user, subject_id=subj.id)
         header = f"📚 Домашние задания — {subj.button_label()} ({subj.category}, подгруппа {user.subgroup}):"
-        text = format_assignments_list(items, header=header, materials=subj.materials)
+        text = format_assignments_list(items, header=header)
 
         if not items:
             return text, self._main_kb(user), []

@@ -165,7 +165,7 @@ def format_assignment_line(hw, now=None):
     return "\n".join(lines)
 
 
-def format_assignments_list(items, header, now=None, materials=None):
+def format_assignments_list(items, header, now=None):
     blocks = [header]
 
     if not items:
@@ -173,9 +173,6 @@ def format_assignments_list(items, header, now=None, materials=None):
     else:
         for hw in items:
             blocks.append(format_assignment_line(hw, now=now))
-
-    if materials:
-        blocks.append(f"📎 Материалы по предмету:\n{materials}")
 
     return "\n\n".join(blocks)
 
